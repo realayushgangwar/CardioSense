@@ -491,19 +491,18 @@
             </div>
           </div>
 
-          <!-- Limitations & Credits -->
+          <!-- Limitations -->
           <div class="cs-card space-y-4 p-6">
-            <h3 class="font-heading text-base font-bold">Limitations &amp; Project Credits</h3>
-            <ul class="list-disc pl-4 space-y-1.5 text-xs leading-relaxed" style="color: var(--text-muted);">
-              <li>Single historical Framingham cohort; weights may not generalize across all populations.</li>
-              <li>Academic decision-support prototype only — never a clinical diagnosis tool.</li>
-              <li>SMOTE balancing shifts raw probabilities upward relative to the 15.2% base rate.</li>
-            </ul>
-            <div class="cs-soft-box grid grid-cols-2 gap-2 p-4 text-xs">
-              <div><strong>Student:</strong> [Your Name]</div>
-              <div><strong>Roll No:</strong> [Roll Number]</div>
-              <div><strong>Guide:</strong> [Faculty Guide]</div>
-              <div><strong>University:</strong> [University Name]</div>
+            <h3 class="font-heading text-base font-bold">Limitations &amp; Clinical Scope</h3>
+            <p class="text-sm leading-relaxed" style="color: var(--text-muted);">
+              CardioSense is an academic decision-support prototype designed to demonstrate interpretable risk stratification, not a clinical diagnostic tool.
+            </p>
+            <div class="cs-soft-box p-4 text-xs leading-relaxed">
+              <ul class="list-disc pl-4 space-y-1.5" style="color: var(--text-muted);">
+                <li>Single historical Framingham cohort; risk weights may not generalize uniformly across all populations.</li>
+                <li>SMOTE balancing shifts raw probabilities upward relative to the 15.2% population base rate.</li>
+                <li>Threshold tuning (t = 0.41) prioritizes 74.42% CHD recall at 21.52% precision; flags should prompt routine follow-up rather than alarm.</li>
+              </ul>
             </div>
           </div>
         </div>
