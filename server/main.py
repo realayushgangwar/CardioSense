@@ -31,8 +31,7 @@ if str(PROJECT_ROOT) not in sys.path:
 from src.explain import (
     FEATURE_ORDER,
     READABLE_LIST,
-    build_shap_explainer,
-    compute_shap_values,
+    compute_linear_shap_array,
     explain_patient,
     preprocess_features,
 )
@@ -313,7 +312,8 @@ def _load_resources() -> None:
         metadata = json.loads(meta_path.read_text(encoding="utf-8"))
 
     X_train, X_test, _, y_test = load_and_split_data(DATA_PATH)
-    shap_explainer, _ = build_shap_explainer(pipeline, X_train)
+    X_train_proc = preprocess_features(pipeline, X_train, readable_names=True)
+    train_means = X_train_proc.values.mean(axis=0)
 
     probs = pipeline.predict_proba(X_test[FEATURE_ORDER])[:, 1]
     tuned_t = float(metadata.get("tuned_threshold", 0.41))
@@ -334,8 +334,8 @@ def _load_resources() -> None:
 
     # Global mean |SHAP| feature importance across held-out test set
     X_test_proc = preprocess_features(pipeline, X_test, readable_names=True)
-    sv_test = compute_shap_values(shap_explainer, X_test_proc)
-    mean_abs_shap = np.abs(sv_test.values).mean(axis=0)
+    sv_values = compute_linear_shap_array(pipeline, X_test_proc, train_means)
+    mean_abs_shap = np.abs(sv_values).mean(axis=0)
     feat_imp = [
         {"label": name, "mean_abs_shap": round(float(val), 4)}
         for name, val in zip(READABLE_LIST, mean_abs_shap)
@@ -344,7 +344,7 @@ def _load_resources() -> None:
 
     _STATE["pipeline"] = pipeline
     _STATE["metadata"] = metadata
-    _STATE["shap_explainer"] = shap_explainer
+    _STATE["train_means"] = train_means
     _STATE["dataset"] = {
         "rows": int(len(X_train) + len(X_test)),
         "train_rows": int(len(X_train)),
@@ -466,16 +466,16 @@ def get_metrics() -> dict[str, Any]:
 def predict(patient: PatientInput) -> PredictResponse:
     _load_resources()
     pipeline = _STATE["pipeline"]
-    shap_explainer = _STATE["shap_explainer"]
+    train_means = _STATE["train_means"]
     threshold = float(_STATE["metadata"].get("tuned_threshold", 0.41))
 
     patient_df = pd.DataFrame([patient.model_dump()])[FEATURE_ORDER]
     explanation = explain_patient(
         patient_df,
         pipeline=pipeline,
-        shap_explainer=shap_explainer,
         threshold=threshold,
         top_k=8,
+        train_means=train_means,
     )
 
     prob = float(explanation["predicted_probability"])

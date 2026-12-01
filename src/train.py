@@ -12,10 +12,8 @@ from pathlib import Path
 from typing import Any
 
 import joblib
-import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-import seaborn as sns
 from imblearn.over_sampling import SMOTE
 from imblearn.pipeline import Pipeline as ImbPipeline
 from sklearn.compose import ColumnTransformer
@@ -40,7 +38,6 @@ from sklearn.model_selection import (
 )
 from sklearn.pipeline import Pipeline as SkPipeline
 from sklearn.preprocessing import StandardScaler
-from xgboost import XGBClassifier
 
 RANDOM_STATE = 42
 TARGET_COL = "TenYearCHD"
@@ -125,6 +122,8 @@ def build_preprocessor() -> ColumnTransformer:
 
 def get_model_search_spaces(random_state: int = RANDOM_STATE) -> dict[str, dict[str, Any]]:
     """Define base estimators and compact RandomizedSearchCV parameter spaces."""
+    from xgboost import XGBClassifier
+
     return {
         "Logistic Regression": {
             "estimator": LogisticRegression(
@@ -341,6 +340,8 @@ def plot_roc_curves(
     save_path: Path | None = None,
 ) -> plt.Figure:
     """Plot overlaid ROC curves for all candidate models on the test set."""
+    import matplotlib.pyplot as plt
+
     colors = {
         "Logistic Regression": "#2B6CB0",
         "Random Forest": "#2F855A",
@@ -372,6 +373,9 @@ def plot_confusion_matrices(
     save_path: Path | None = None,
 ) -> plt.Figure:
     """Plot side-by-side test confusion matrices at the default 0.50 threshold."""
+    import matplotlib.pyplot as plt
+    import seaborn as sns
+
     n_models = len(eval_details)
     fig, axes = plt.subplots(1, n_models, figsize=(5.0 * n_models, 4.4))
     if n_models == 1:
@@ -409,6 +413,8 @@ def plot_threshold_tradeoff(
     save_path: Path | None = None,
 ) -> plt.Figure:
     """Plot Recall, Precision, F1, and F2 across thresholds on CV out-of-fold probabilities."""
+    import matplotlib.pyplot as plt
+
     fig, ax = plt.subplots(figsize=(8.5, 5.0))
     ax.plot(sweep_df["threshold"], sweep_df["recall"], label="Recall (CHD Sensitivity)", color="#D94848", linewidth=2.2)
     ax.plot(sweep_df["threshold"], sweep_df["precision"], label="Precision (PPV)", color="#2B6CB0", linewidth=2.2)
@@ -503,6 +509,8 @@ def main() -> None:
     )
 
     print("5. Saving plots, comparison table, and best_model.pkl...")
+    import matplotlib.pyplot as plt
+
     fig_roc = plot_roc_curves(eval_details, save_path=reports_dir / "roc_curves_comparison.png")
     plt.close(fig_roc)
     fig_cm = plot_confusion_matrices(eval_details, save_path=reports_dir / "confusion_matrices.png")

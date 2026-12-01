@@ -19,11 +19,8 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import joblib
-import lime.lime_tabular
-import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-import shap
 
 from src.train import (
     CATEGORICAL_FEATURES,
@@ -91,6 +88,8 @@ def build_shap_explainer(
     X_train: pd.DataFrame,
 ) -> tuple[Any, pd.DataFrame]:
     """Build the model-appropriate SHAP explainer on preprocessed training data."""
+    import shap
+
     X_train_proc = preprocess_features(pipeline, X_train, readable_names=True)
     classifier = pipeline.named_steps["classifier"]
 
@@ -112,7 +111,7 @@ def build_shap_explainer(
     return explainer, X_train_proc
 
 
-def compute_shap_values(explainer: Any, X_proc: pd.DataFrame) -> shap.Explanation:
+def compute_shap_values(explainer: Any, X_proc: pd.DataFrame) -> Any:
     """Compute SHAP Explanation objects with readable feature names."""
     shap_values = explainer(X_proc)
     # Normalize multi-output tree/kernel explanations to positive CHD class (index 1)
@@ -128,6 +127,8 @@ def build_lime_explainer(
     random_state: int = RANDOM_STATE,
 ) -> tuple[lime.lime_tabular.LimeTabularExplainer, pd.DataFrame]:
     """Create a LimeTabularExplainer on preprocessed training features."""
+    import lime.lime_tabular
+
     X_train_proc = preprocess_features(pipeline, X_train, readable_names=True)
     categorical_indices = list(range(len(NUMERIC_FEATURES), len(FEATURE_ORDER)))
 
@@ -143,8 +144,29 @@ def build_lime_explainer(
 
 
 @lru_cache(maxsize=1)
+def _get_default_linear_context() -> tuple[Any, dict[str, Any], np.ndarray]:
+    """Cache default pipeline, metadata, and training background means for fast linear SHAP."""
+    root = _project_root()
+    pipeline, metadata = load_model_and_metadata(root / "models")
+    X_train, _, _, _ = load_and_split_data(root / "data" / "framingham.csv")
+    X_train_proc = preprocess_features(pipeline, X_train, readable_names=True)
+    train_means = X_train_proc.values.mean(axis=0)
+    return pipeline, metadata, train_means
+
+
+def compute_linear_shap_array(
+    pipeline: Any,
+    X_proc: pd.DataFrame,
+    train_means: np.ndarray,
+) -> np.ndarray:
+    """Compute exact Linear SHAP values w_i * (x_i - E[X_i]) without importing shap."""
+    coefs = np.asarray(pipeline.named_steps["classifier"].coef_[0], dtype=float)
+    return (X_proc.values - train_means) * coefs
+
+
+@lru_cache(maxsize=1)
 def _get_default_explain_context() -> tuple[Any, dict[str, Any], Any]:
-    """Cache default model, metadata, and SHAP explainer for explain_patient()."""
+    """Cache default model, metadata, and SHAP explainer for non-linear models."""
     root = _project_root()
     pipeline, metadata = load_model_and_metadata(root / "models")
     X_train, _, _, _ = load_and_split_data(root / "data" / "framingham.csv")
@@ -158,6 +180,7 @@ def explain_patient(
     shap_explainer: Any | None = None,
     threshold: float | None = None,
     top_k: int = 5,
+    train_means: np.ndarray | None = None,
 ) -> dict[str, Any]:
     """Explain a single patient's 10-year CHD risk prediction using SHAP.
 
@@ -187,19 +210,35 @@ def explain_patient(
     if len(patient_df) != 1:
         raise ValueError(f"explain_patient expects exactly 1 row, got {len(patient_df)}.")
 
-    if pipeline is None or shap_explainer is None or threshold is None:
-        default_pipe, default_meta, default_exp = _get_default_explain_context()
-        pipeline = pipeline or default_pipe
-        shap_explainer = shap_explainer or default_exp
+    if pipeline is None:
+        default_pipe, default_meta, default_means = _get_default_linear_context()
+        pipeline = default_pipe
         if threshold is None:
             threshold = float(default_meta.get("tuned_threshold", 0.50))
+        if train_means is None:
+            train_means = default_means
 
+    classifier = pipeline.named_steps["classifier"]
     ordered_df = patient_df[FEATURE_ORDER]
     prob = float(pipeline.predict_proba(ordered_df)[:, 1][0])
 
     patient_proc = preprocess_features(pipeline, ordered_df, readable_names=True)
-    sv = compute_shap_values(shap_explainer, patient_proc)
-    shap_row = sv.values[0]
+    if shap_explainer is not None:
+        sv = compute_shap_values(shap_explainer, patient_proc)
+        shap_row = sv.values[0]
+    elif hasattr(classifier, "coef_"):
+        if train_means is None:
+            _, _, train_means = _get_default_linear_context()
+        if threshold is None:
+            _, default_meta, _ = _get_default_linear_context()
+            threshold = float(default_meta.get("tuned_threshold", 0.50))
+        shap_row = compute_linear_shap_array(pipeline, patient_proc, train_means)[0]
+    else:
+        _, default_meta, default_exp = _get_default_explain_context()
+        if threshold is None:
+            threshold = float(default_meta.get("tuned_threshold", 0.50))
+        sv = compute_shap_values(default_exp, patient_proc)
+        shap_row = sv.values[0]
 
     contributions = []
     for raw_col, readable_name, shap_val in zip(FEATURE_ORDER, READABLE_LIST, shap_row):
@@ -226,10 +265,12 @@ def explain_patient(
 
 
 def plot_shap_beeswarm(
-    shap_values: shap.Explanation,
+    shap_values: Any,
     save_path: Path | None = None,
 ) -> plt.Figure:
     """Generate and optionally save a global SHAP beeswarm summary plot."""
+    import matplotlib.pyplot as plt
+
     plt.figure(figsize=(10, 6.5))
     shap.plots.beeswarm(shap_values, max_display=15, show=False)
     plt.title(
@@ -246,10 +287,12 @@ def plot_shap_beeswarm(
 
 
 def plot_shap_bar(
-    shap_values: shap.Explanation,
+    shap_values: Any,
     save_path: Path | None = None,
 ) -> plt.Figure:
     """Generate and optionally save a global bar plot of mean |SHAP| values."""
+    import matplotlib.pyplot as plt
+
     plt.figure(figsize=(9.5, 6.0))
     shap.plots.bar(shap_values, max_display=15, show=False)
     plt.title(
@@ -266,11 +309,13 @@ def plot_shap_bar(
 
 
 def plot_shap_waterfall(
-    shap_explanation_row: shap.Explanation,
+    shap_explanation_row: Any,
     title: str,
     save_path: Path | None = None,
 ) -> plt.Figure:
     """Generate and optionally save a local SHAP waterfall plot for one patient."""
+    import matplotlib.pyplot as plt
+
     plt.figure(figsize=(9.5, 6.0))
     shap.plots.waterfall(shap_explanation_row, max_display=12, show=False)
     plt.title(title, fontsize=12, fontweight="bold", pad=14)
@@ -289,6 +334,8 @@ def plot_lime_comparison(
     save_path: Path | None = None,
 ) -> plt.Figure:
     """Plot side-by-side LIME feature weights for high-risk and low-risk patients."""
+    import matplotlib.pyplot as plt
+
     fig, axes = plt.subplots(1, 2, figsize=(14.5, 5.5))
 
     for ax, exp_obj, title in zip(axes, [lime_high, lime_low], [high_title, low_title]):
@@ -333,6 +380,7 @@ def main() -> None:
     """Generate and save all SHAP and LIME explainability plots to reports/."""
     import matplotlib
     matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
 
     root = _project_root()
     reports_dir = root / "reports"
