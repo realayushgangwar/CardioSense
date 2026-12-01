@@ -52,8 +52,6 @@ CardioSense is an end-to-end, leakage-free machine learning pipeline built as a 
 
 ```
 CardioSense/
-├── app/
-│   └── app.py               # Streamlit dashboard
 ├── data/
 │   └── framingham.csv       # Framingham dataset
 ├── models/
@@ -63,19 +61,25 @@ CardioSense/
 │   ├── 01_eda.ipynb         # Exploratory data analysis
 │   ├── 02_modeling.ipynb    # Model training & evaluation
 │   └── 03_explainability.ipynb  # SHAP & LIME explanations
-├── reports/                 # Saved plots and CSVs
+├── reports/                 # Saved plots, CSVs, and final report
 │   ├── model_comparison.csv
 │   ├── roc_curves_comparison.png
 │   ├── confusion_matrices.png
 │   ├── threshold_tuning.png
 │   ├── shap_summary_beeswarm.png
 │   └── …
+├── server/
+│   └── main.py              # FastAPI backend + static web server
 ├── src/
 │   ├── train.py             # Pipeline training & evaluation logic
 │   ├── explain.py           # SHAP / LIME explanation helpers
 │   └── recommend.py         # Risk stratification & recommendations
 ├── tests/
-│   └── test_samples.py      # 5-patient end-to-end verification
+│   └── test_samples.py      # Sample patient end-to-end verification
+├── web/
+│   ├── index.html           # Single-page UI (Tailwind + Chart.js CDN)
+│   ├── styles.css           # Calm light/dark themes & animations
+│   └── app.js               # Live debounced prediction & charts
 ├── requirements.txt
 └── README.md
 ```
@@ -117,13 +121,13 @@ The pre-trained `models/best_model.pkl` is committed. To retrain from scratch:
 python src/train.py
 ```
 
-### 5. Launch the Streamlit dashboard
+### 5. Launch CardioSense (one command)
 
 ```bash
-streamlit run app/app.py
+uvicorn server.main:app --reload
 ```
 
-Then open <http://localhost:8501> in your browser.
+Then open <http://127.0.0.1:8000> in your browser. FastAPI serves both the `/api/*` endpoints and the static `web/` frontend from the same origin.
 
 ### 6. Run the sample patient tests
 

@@ -1,0 +1,341 @@
+/* ==========================================================================
+   CardioSense — Calm, Low-Glare Clinical Stylesheet
+   ========================================================================== */
+
+:root {
+  --bg: #f4efe6;
+  --bg-gradient: linear-gradient(180deg, #f4efe6 0%, #eef1ea 100%);
+  --surface: #fbf8f2;
+  --surface-soft: #f3ede1;
+  --surface-warm: #efe8da;
+  --hero-bg: linear-gradient(135deg, #fbf8f2 0%, #efe8da 100%);
+  --slider-track: #ddd3c0;
+  --toggle-thumb: #fbf8f2;
+  --text: #1f2d3a;
+  --text-muted: #5b6b78;
+  --accent: #4fb3a9;
+  --accent-strong: #39968d;
+  --accent-sky: #7fb8da;
+  --border: #e6ddcc;
+  --shadow: 0 10px 30px -12px rgba(120, 100, 70, 0.08);
+  --shadow-hover: 0 16px 36px -14px rgba(120, 100, 70, 0.13);
+
+  /* Muted clinical risk palette (used strictly for risk indicators) */
+  --risk-low: #5fb88a;
+  --risk-low-bg: rgba(95, 184, 138, 0.14);
+  --risk-mod: #e8b563;
+  --risk-mod-bg: rgba(232, 181, 99, 0.16);
+  --risk-high: #e27d7d;
+  --risk-high-bg: rgba(226, 125, 125, 0.16);
+}
+
+html.dark {
+  --bg: #0f1b24;
+  --bg-gradient: #0f1b24;
+  --surface: #162631;
+  --surface-soft: #1b2f3d;
+  --surface-warm: #1b2f3d;
+  --hero-bg: linear-gradient(135deg, color-mix(in srgb, var(--accent) 8%, var(--surface)) 0%, color-mix(in srgb, var(--accent-sky) 8%, var(--surface)) 100%);
+  --slider-track: #243847;
+  --toggle-thumb: #e4ecef;
+  --text: #e4ecef;
+  --text-muted: #9eb0bd;
+  --accent: #6ccbc0;
+  --accent-strong: #53b5aa;
+  --accent-sky: #7fb8da;
+  --border: #243847;
+  --shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.42);
+  --shadow-hover: 0 18px 40px -12px rgba(0, 0, 0, 0.55);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background-color: var(--bg);
+  background-image: var(--bg-gradient);
+  background-attachment: fixed;
+  color: var(--text);
+  transition: background-color 280ms ease, color 280ms ease;
+  overflow-x: hidden;
+}
+
+h1, h2, h3, h4, .font-heading {
+  font-family: "Plus Jakarta Sans", "Inter", sans-serif;
+}
+
+/* Surfaces & Cards */
+.cs-card {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+  transition: transform 240ms ease, box-shadow 240ms ease, background-color 280ms ease, border-color 280ms ease;
+}
+
+.cs-card-hover:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-hover);
+}
+
+.cs-soft-box {
+  background-color: var(--surface-soft);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  transition: background-color 280ms ease, border-color 280ms ease;
+}
+
+.cs-warm-box {
+  background-color: var(--surface-warm);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  transition: background-color 280ms ease, border-color 280ms ease;
+}
+
+.cs-hero {
+  background-image: var(--hero-bg);
+}
+
+.cs-navbar {
+  background-color: color-mix(in srgb, var(--bg) 85%, transparent);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  transition: background-color 280ms ease, border-color 280ms ease;
+}
+
+/* Hero Ambient Blobs */
+.hero-blob {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(64px);
+  opacity: 0.24;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.hero-blob-1 {
+  width: 340px;
+  height: 340px;
+  background: radial-gradient(circle, var(--accent) 0%, transparent 70%);
+  top: -80px;
+  right: -60px;
+  animation: blobDriftA 18s ease-in-out infinite alternate;
+}
+
+.hero-blob-2 {
+  width: 300px;
+  height: 300px;
+  background: radial-gradient(circle, var(--accent-sky) 0%, transparent 70%);
+  bottom: -90px;
+  left: -70px;
+  animation: blobDriftB 22s ease-in-out infinite alternate;
+}
+
+@keyframes blobDriftA {
+  0% { transform: translate(0, 0) scale(1); }
+  100% { transform: translate(-24px, 18px) scale(1.07); }
+}
+
+@keyframes blobDriftB {
+  0% { transform: translate(0, 0) scale(1); }
+  100% { transform: translate(22px, -16px) scale(1.05); }
+}
+
+/* Soft Heartbeat Pulse */
+.heartbeat-pulse {
+  animation: softHeartbeat 2.8s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes softHeartbeat {
+  0%, 100% { transform: scale(1); }
+  14% { transform: scale(1.09); }
+  28% { transform: scale(1); }
+  42% { transform: scale(1.05); }
+  70% { transform: scale(1); }
+}
+
+/* Self-drawing ECG Line (once on load) */
+.ecg-line {
+  stroke-dasharray: 420;
+  stroke-dashoffset: 420;
+  animation: drawEcg 1.8s ease-out 0.2s forwards;
+}
+
+@keyframes drawEcg {
+  to { stroke-dashoffset: 0; }
+}
+
+/* Scroll Reveal */
+.reveal {
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 500ms ease-out, transform 500ms ease-out;
+}
+
+.reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Recommendation Stagger Entrance */
+.rec-stagger {
+  opacity: 0;
+  transform: translateY(10px);
+  animation: recFadeIn 380ms ease-out forwards;
+}
+
+@keyframes recFadeIn {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Sliders & Toggles */
+input[type="range"].cs-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 9999px;
+  background: linear-gradient(
+    to right,
+    var(--accent) 0%,
+    var(--accent) var(--slider-pct, 50%),
+    var(--slider-track) var(--slider-pct, 50%),
+    var(--slider-track) 100%
+  );
+}
+
+input[type="range"].cs-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: var(--accent-strong);
+  border: 2px solid var(--surface);
+  box-shadow: 0 1px 4px rgba(31, 45, 58, 0.25);
+  cursor: pointer;
+}
+
+input[type="range"].cs-slider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: var(--accent-strong);
+  border: 2px solid var(--surface);
+  box-shadow: 0 1px 4px rgba(31, 45, 58, 0.25);
+  cursor: pointer;
+}
+
+.cs-toggle {
+  position: relative;
+  width: 44px;
+  height: 24px;
+  border-radius: 9999px;
+  background-color: var(--slider-track);
+  transition: background-color 220ms ease;
+  flex-shrink: 0;
+}
+
+.cs-toggle[aria-checked="true"] {
+  background-color: var(--accent);
+}
+
+.cs-toggle-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background-color: var(--toggle-thumb);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  transition: transform 220ms ease, background-color 280ms ease;
+}
+
+.cs-toggle[aria-checked="true"] .cs-toggle-thumb {
+  transform: translateX(20px);
+}
+
+/* Tooltip */
+.cs-tooltip-wrap:hover .cs-tooltip,
+.cs-tooltip-wrap:focus-within .cs-tooltip {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.cs-tooltip {
+  opacity: 0;
+  transform: translateY(4px);
+  pointer-events: none;
+  transition: opacity 180ms ease, transform 180ms ease;
+}
+
+/* Gauge SVG Sweep */
+#gauge-arc {
+  transition: stroke-dashoffset 650ms cubic-bezier(0.22, 1, 0.36, 1), stroke 250ms ease;
+}
+
+/* Respect Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .heartbeat-pulse,
+  .hero-blob-1,
+  .hero-blob-2,
+  .ecg-line,
+  .rec-stagger {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    stroke-dashoffset: 0 !important;
+  }
+  .reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  #gauge-arc {
+    transition: none !important;
+  }
+}
+
+/* Print-Friendly 1-Page Summary Layout */
+@media print {
+  header,
+  footer,
+  .no-print,
+  #home,
+  #performance,
+  #about,
+  #assess-form-panel {
+    display: none !important;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #1f2d3a !important;
+  }
+
+  #assess {
+    padding: 0 !important;
+  }
+
+  #assess-results-panel {
+    width: 100% !important;
+    grid-column: span 12 / span 12 !important;
+  }
+
+  .cs-card {
+    box-shadow: none !important;
+    border: 1px solid #d5e0de !important;
+    break-inside: avoid;
+  }
+}
+

@@ -1,0 +1,524 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CardioSense — Explainable 10-Year CHD Risk</title>
+
+    <!-- Google Fonts: Inter (body) & Plus Jakarta Sans (headings) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        darkMode: 'class',
+      }
+    </script>
+
+    <!-- Chart.js & Lucide Icons CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body class="min-h-screen flex flex-col">
+    <!-- Sticky Navbar -->
+    <header class="cs-navbar sticky top-0 z-40">
+      <div class="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6 lg:px-8">
+        <a href="#home" class="flex items-center gap-2.5 group focus:outline-none">
+          <span
+            class="flex h-9 w-9 items-center justify-center rounded-2xl"
+            style="background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent);"
+          >
+            <i data-lucide="heart-pulse" class="h-5 w-5"></i>
+          </span>
+          <span class="font-heading text-lg font-bold tracking-tight">CardioSense</span>
+        </a>
+
+        <!-- Desktop Links -->
+        <nav aria-label="Primary Navigation" class="hidden items-center gap-1 md:flex">
+          <a href="#home" class="rounded-xl px-3.5 py-2 text-sm font-medium transition-colors duration-200 hover:bg-black/5 dark:hover:bg-white/5">Home</a>
+          <a href="#assess" class="rounded-xl px-3.5 py-2 text-sm font-medium transition-colors duration-200 hover:bg-black/5 dark:hover:bg-white/5">Assess</a>
+          <a href="#performance" class="rounded-xl px-3.5 py-2 text-sm font-medium transition-colors duration-200 hover:bg-black/5 dark:hover:bg-white/5">Model Performance</a>
+          <a href="#about" class="rounded-xl px-3.5 py-2 text-sm font-medium transition-colors duration-200 hover:bg-black/5 dark:hover:bg-white/5">About</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <button
+            id="theme-toggle"
+            type="button"
+            aria-label="Toggle light or dark theme"
+            class="cs-soft-box inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium transition-transform duration-200 hover:scale-[1.02]"
+          >
+            <i id="theme-icon" data-lucide="moon" class="h-4 w-4"></i>
+            <span id="theme-label" class="hidden sm:inline">Dark</span>
+          </button>
+
+          <button
+            id="mobile-menu-btn"
+            type="button"
+            aria-label="Open navigation menu"
+            aria-expanded="false"
+            class="cs-soft-box inline-flex items-center justify-center p-2 md:hidden"
+          >
+            <i data-lucide="menu" class="h-5 w-5"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile Drawer -->
+      <nav
+        id="mobile-menu"
+        aria-label="Mobile Navigation"
+        class="hidden border-t px-4 py-3 space-y-1 md:hidden"
+        style="border-color: var(--border); background-color: var(--surface);"
+      >
+        <a href="#home" class="mobile-nav-link block rounded-xl px-3.5 py-2.5 text-sm font-medium">Home</a>
+        <a href="#assess" class="mobile-nav-link block rounded-xl px-3.5 py-2.5 text-sm font-medium">Assess</a>
+        <a href="#performance" class="mobile-nav-link block rounded-xl px-3.5 py-2.5 text-sm font-medium">Model Performance</a>
+        <a href="#about" class="mobile-nav-link block rounded-xl px-3.5 py-2.5 text-sm font-medium">About</a>
+      </nav>
+    </header>
+
+    <main class="flex-1">
+      <!-- Server Down Banner (hidden unless API fails) -->
+      <div id="server-alert" class="hidden mx-auto max-w-7xl px-4 pt-4 sm:px-6 lg:px-8">
+        <div
+          class="cs-card flex items-start gap-3 p-4 text-sm"
+          style="border-color: var(--risk-high); background: var(--risk-high-bg);"
+        >
+          <i data-lucide="wifi-off" class="h-5 w-5 shrink-0 mt-0.5" style="color: var(--risk-high);"></i>
+          <div>
+            <p class="font-semibold">Backend server unreachable</p>
+            <p class="text-xs opacity-90 mt-0.5">
+              Start the FastAPI server with <code>uvicorn server.main:app --reload</code> and refresh this page.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ======================== 1. HOME SECTION ======================== -->
+      <section id="home" class="mx-auto max-w-7xl px-4 pt-10 pb-14 sm:px-6 lg:px-8 lg:pt-14">
+        <div
+          class="cs-card cs-hero relative overflow-hidden p-7 sm:p-11 lg:p-14"
+        >
+          <div class="hero-blob hero-blob-1"></div>
+          <div class="hero-blob hero-blob-2"></div>
+
+          <div class="relative z-10 grid gap-10 lg:grid-cols-12 lg:items-center">
+            <div class="space-y-6 lg:col-span-7">
+              <div
+                class="inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-semibold"
+                style="background: color-mix(in srgb, var(--accent) 15%, transparent); color: var(--accent-strong);"
+              >
+                <span class="heartbeat-pulse inline-flex">
+                  <i data-lucide="heart-pulse" class="h-4 w-4" style="color: var(--accent);"></i>
+                </span>
+                <span>Framingham Heart Study · Explainable Clinical AI</span>
+              </div>
+
+              <h1 class="font-heading text-3xl font-extrabold tracking-tight sm:text-5xl">
+                CardioSense
+              </h1>
+              <p class="text-lg font-medium sm:text-xl" style="color: var(--text-muted);">
+                Explainable AI for early heart-disease risk detection
+              </p>
+
+              <!-- Self-drawing ECG trace -->
+              <div class="max-w-sm py-1" aria-hidden="true">
+                <svg viewBox="0 0 360 44" class="h-10 w-full">
+                  <path
+                    class="ecg-line"
+                    d="M0 24 L85 24 L98 24 L106 14 L114 34 L124 4 L134 40 L142 20 L152 24 L240 24 L252 16 L262 32 L272 8 L280 38 L288 24 L360 24"
+                    fill="none"
+                    stroke="var(--accent)"
+                    stroke-width="2.5"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-3.5">
+                <a
+                  href="#assess"
+                  class="inline-flex items-center gap-2 rounded-2xl px-6 py-3.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:opacity-95 hover:-translate-y-0.5"
+                  style="background-color: var(--accent-strong);"
+                >
+                  <i data-lucide="activity" class="h-4 w-4"></i>
+                  Check your risk
+                </a>
+                <a
+                  href="#performance"
+                  class="cs-soft-box inline-flex items-center gap-2 px-5 py-3.5 text-sm font-semibold transition-all duration-200 hover:-translate-y-0.5"
+                >
+                  <i data-lucide="bar-chart-3" class="h-4 w-4" style="color: var(--accent);"></i>
+                  View model metrics
+                </a>
+              </div>
+            </div>
+
+            <!-- Headline Stats from /api/metrics -->
+            <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-3 lg:grid-cols-1 lg:col-span-5">
+              <div class="cs-card cs-card-hover p-5">
+                <p class="text-xs font-medium" style="color: var(--text-muted);">Dataset Size</p>
+                <p id="stat-rows" class="font-heading mt-1 text-2xl font-bold">4,238 patients</p>
+                <p class="mt-0.5 text-xs" style="color: var(--text-muted);">Framingham Heart Study cohort</p>
+              </div>
+              <div class="cs-card cs-card-hover p-5">
+                <p class="text-xs font-medium" style="color: var(--text-muted);">Clinical Predictors</p>
+                <p id="stat-features" class="font-heading mt-1 text-2xl font-bold">15 features</p>
+                <p class="mt-0.5 text-xs" style="color: var(--text-muted);">Demographics, lifestyle &amp; labs</p>
+              </div>
+              <div class="cs-card cs-card-hover p-5">
+                <p class="text-xs font-medium" style="color: var(--text-muted);">Held-Out Test ROC-AUC</p>
+                <p id="stat-roc" class="font-heading mt-1 text-2xl font-bold">0.6985</p>
+                <p id="stat-recall" class="mt-0.5 text-xs" style="color: var(--accent-strong);">74.4% CHD recall at t = 0.41</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3-Step How It Works Strip -->
+        <div class="reveal mt-8 grid gap-5 md:grid-cols-3">
+          <div class="cs-card cs-card-hover p-6">
+            <div class="flex items-center justify-between">
+              <span class="flex h-10 w-10 items-center justify-center rounded-xl" style="background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent-strong);">
+                <i data-lucide="clipboard-list" class="h-5 w-5"></i>
+              </span>
+              <span class="font-heading text-xs font-bold uppercase tracking-wider" style="color: var(--text-muted);">Step 01</span>
+            </div>
+            <h2 class="font-heading mt-4 text-lg font-bold">Enter your data</h2>
+            <p class="mt-1.5 text-sm leading-relaxed" style="color: var(--text-muted);">
+              Adjust demographics, smoking habits, and vitals with instant range checks or load a sample profile.
+            </p>
+          </div>
+
+          <div class="cs-card cs-card-hover p-6">
+            <div class="flex items-center justify-between">
+              <span class="flex h-10 w-10 items-center justify-center rounded-xl" style="background: color-mix(in srgb, var(--accent-sky) 18%, transparent); color: var(--accent-strong);">
+                <i data-lucide="gauge" class="h-5 w-5"></i>
+              </span>
+              <span class="font-heading text-xs font-bold uppercase tracking-wider" style="color: var(--text-muted);">Step 02</span>
+            </div>
+            <h2 class="font-heading mt-4 text-lg font-bold">See your risk</h2>
+            <p class="mt-1.5 text-sm leading-relaxed" style="color: var(--text-muted);">
+              View your 10-year CHD probability on a calibrated gauge with Low, Moderate, or High risk stratification.
+            </p>
+          </div>
+
+          <div class="cs-card cs-card-hover p-6">
+            <div class="flex items-center justify-between">
+              <span class="flex h-10 w-10 items-center justify-center rounded-xl" style="background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent-strong);">
+                <i data-lucide="sparkles" class="h-5 w-5"></i>
+              </span>
+              <span class="font-heading text-xs font-bold uppercase tracking-wider" style="color: var(--text-muted);">Step 03</span>
+            </div>
+            <h2 class="font-heading mt-4 text-lg font-bold">Understand why</h2>
+            <p class="mt-1.5 text-sm leading-relaxed" style="color: var(--text-muted);">
+              Inspect exact SHAP feature attributions and receive personalized guideline-based prevention steps.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ======================== 2. ASSESS SECTION ======================== -->
+      <section id="assess" class="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+        <div class="reveal mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between no-print">
+          <div>
+            <p class="text-xs font-bold uppercase tracking-wider" style="color: var(--accent-strong);">
+              Interactive Assessment
+            </p>
+            <h2 class="font-heading text-2xl font-bold sm:text-3xl">10-Year CHD Risk Calculator</h2>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-medium" style="color: var(--text-muted);">Load sample:</span>
+            <button type="button" data-preset="low" class="preset-btn cs-warm-box rounded-xl px-3 py-1.5 text-xs font-semibold transition-all duration-200 hover:opacity-90" style="color: var(--risk-low); border-color: var(--risk-low);">Low</button>
+            <button type="button" data-preset="moderate" class="preset-btn cs-warm-box rounded-xl px-3 py-1.5 text-xs font-semibold transition-all duration-200 hover:opacity-90" style="color: var(--risk-mod); border-color: var(--risk-mod);">Moderate</button>
+            <button type="button" data-preset="high" class="preset-btn cs-warm-box rounded-xl px-3 py-1.5 text-xs font-semibold transition-all duration-200 hover:opacity-90" style="color: var(--risk-high); border-color: var(--risk-high);">High</button>
+            <button id="reset-btn" type="button" class="cs-warm-box rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors duration-200 hover:opacity-80">Reset</button>
+          </div>
+        </div>
+
+        <!-- Persistent Medical Disclaimer Banner -->
+        <div
+          class="cs-warm-box mb-6 flex items-center gap-2.5 px-4 py-3 text-xs font-medium"
+          role="note"
+        >
+          <i data-lucide="shield-alert" class="h-4 w-4 shrink-0" style="color: var(--accent-strong);"></i>
+          <span>Decision-support prototype, not medical advice.</span>
+        </div>
+
+        <div class="grid gap-8 lg:grid-cols-12">
+          <!-- Left: Form Panel -->
+          <form id="assess-form-panel" class="cs-card space-y-6 p-5 sm:p-6 lg:col-span-5" novalidate>
+            <div id="form-loading" class="flex items-center justify-center py-14 text-sm" style="color: var(--text-muted);">
+              Loading clinical fields…
+            </div>
+            <div id="dynamic-fields" class="hidden space-y-6"></div>
+            <button
+              id="predict-submit-btn"
+              type="submit"
+              class="hidden w-full items-center justify-center gap-2 rounded-2xl px-5 py-3 text-sm font-semibold text-white transition-all duration-200 hover:opacity-95 disabled:opacity-50"
+              style="background-color: var(--accent-strong);"
+            >
+              <i data-lucide="activity" class="h-4 w-4"></i>
+              <span>Predict 10-Year Risk</span>
+            </button>
+          </form>
+
+          <!-- Right: Live Results Panel -->
+          <div id="assess-results-panel" class="space-y-6 lg:col-span-7">
+            <!-- Empty / Loading / Error / Results States -->
+            <div id="results-empty" class="cs-card flex min-h-[380px] flex-col items-center justify-center p-8 text-center">
+              <i data-lucide="stethoscope" class="h-11 w-11" style="color: var(--accent);"></i>
+              <h3 class="font-heading mt-4 text-lg font-bold">Waiting for Clinical Input</h3>
+              <p class="mt-2 max-w-md text-sm" style="color: var(--text-muted);">
+                Adjust any measurement or pick a sample profile on the left. Results update automatically after you pause editing.
+              </p>
+            </div>
+
+            <div id="results-loading" class="hidden cs-card flex min-h-[380px] flex-col items-center justify-center p-8 text-center">
+              <div class="h-9 w-9 animate-spin rounded-full border-2 border-t-transparent" style="border-color: var(--accent); border-top-color: transparent;"></div>
+              <p class="mt-4 text-sm font-semibold">Evaluating risk &amp; SHAP attributions…</p>
+            </div>
+
+            <div id="results-error" class="hidden cs-card p-6" style="border-color: var(--risk-high); background: var(--risk-high-bg);">
+              <div class="flex items-start gap-3">
+                <i data-lucide="alert-circle" class="h-5 w-5 shrink-0 mt-0.5" style="color: var(--risk-high);"></i>
+                <div>
+                  <h3 class="font-heading text-sm font-bold">Could not compute prediction</h3>
+                  <p id="results-error-msg" class="mt-1 text-xs"></p>
+                </div>
+              </div>
+            </div>
+
+            <div id="results-content" class="hidden space-y-6">
+              <!-- Print Action Bar -->
+              <div class="no-print flex items-center justify-between">
+                <span id="results-meta-note" class="text-xs" style="color: var(--text-muted);"></span>
+                <button
+                  id="download-summary-btn"
+                  type="button"
+                  class="cs-soft-box inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold transition-all duration-200 hover:-translate-y-0.5"
+                >
+                  <i data-lucide="printer" class="h-4 w-4" style="color: var(--accent-strong);"></i>
+                  Download summary
+                </button>
+              </div>
+
+              <!-- 1. Semicircle Gauge + Risk Card -->
+              <div id="risk-summary-card" class="cs-card p-6">
+                <div class="grid items-center gap-6 sm:grid-cols-12">
+                  <div class="space-y-3 sm:col-span-7">
+                    <span id="risk-badge" class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold tracking-wide">
+                      <i id="risk-badge-icon" data-lucide="shield-check" class="h-3.5 w-3.5"></i>
+                      <span id="risk-badge-text">LOW RISK</span>
+                    </span>
+                    <div class="font-heading text-4xl font-extrabold">
+                      <span id="risk-pct-text">0.0%</span>
+                      <span class="ml-1.5 text-sm font-normal" style="color: var(--text-muted);">10-Year CHD Probability</span>
+                    </div>
+                    <p id="risk-sentence" class="text-sm leading-relaxed" style="color: var(--text-muted);"></p>
+                  </div>
+
+                  <div class="flex justify-center sm:col-span-5">
+                    <svg viewBox="0 0 220 132" class="w-full max-w-[225px]" aria-label="10-year CHD probability gauge">
+                      <path
+                        d="M 26 110 A 84 84 0 0 1 194 110"
+                        fill="none"
+                        stroke="var(--border)"
+                        stroke-width="17"
+                        stroke-linecap="round"
+                      />
+                      <path
+                        id="gauge-arc"
+                        d="M 26 110 A 84 84 0 0 1 194 110"
+                        fill="none"
+                        stroke="var(--risk-low)"
+                        stroke-width="17"
+                        stroke-linecap="round"
+                        stroke-dasharray="263.89"
+                        stroke-dashoffset="263.89"
+                      />
+                      <text id="gauge-value" x="110" y="90" text-anchor="middle" fill="var(--text)" font-size="26" font-weight="800">0.0%</text>
+                      <text id="gauge-tier" x="110" y="112" text-anchor="middle" fill="var(--text-muted)" font-size="11" font-weight="600">Low Risk</text>
+                    </svg>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 2. Why This Result (SHAP Diverging Bar Chart) -->
+              <div class="cs-card p-6">
+                <h3 class="font-heading text-lg font-bold">Why this result</h3>
+                <p class="mt-1 text-xs leading-relaxed" style="color: var(--text-muted);">
+                  How to read this: <span class="font-semibold" style="color: var(--risk-high);">coral bars</span> to the right push risk upward; <span class="font-semibold" style="color: var(--risk-low);">sage bars</span> to the left pull risk downward relative to the Framingham baseline.
+                </p>
+                <div class="mt-4 h-72 w-full">
+                  <canvas id="shap-chart"></canvas>
+                </div>
+              </div>
+
+              <!-- 3. Personalized Recommendations -->
+              <div class="cs-card p-6">
+                <h3 class="font-heading mb-4 text-lg font-bold">Personalized recommendations</h3>
+                <div id="recommendations-list" class="grid gap-3.5 sm:grid-cols-2"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ======================== 3. MODEL PERFORMANCE ======================== -->
+      <section id="performance" class="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+        <div class="reveal mb-6">
+          <p class="text-xs font-bold uppercase tracking-wider" style="color: var(--accent-strong);">
+            Evaluation &amp; Calibration
+          </p>
+          <h2 class="font-heading text-2xl font-bold sm:text-3xl">Model Performance</h2>
+          <p class="mt-1 text-sm" style="color: var(--text-muted);">
+            Stratified 80/20 split (3,390 train / 848 test) with 5-fold cross-validation and SMOTE inside training folds only.
+          </p>
+        </div>
+
+        <!-- Threshold & Recall Explanation -->
+        <div class="reveal cs-card mb-6 flex items-start gap-3.5 p-5" style="background: color-mix(in srgb, var(--accent) 8%, var(--surface));">
+          <i data-lucide="sliders-horizontal" class="mt-0.5 h-5 w-5 shrink-0" style="color: var(--accent-strong);"></i>
+          <div class="text-sm leading-relaxed">
+            <p class="font-semibold">
+              Chosen Decision Threshold: <span id="perf-threshold">0.41</span> (default 0.50)
+            </p>
+            <p class="mt-1 text-xs sm:text-sm" style="color: var(--text-muted);">
+              In preventive screening, missing a true CHD case (False Negative) is far costlier than flagging a borderline patient for lifestyle follow-up. Lowering the threshold from 0.50 to 0.41 lifts held-out CHD recall from 60.47% to <strong>74.42%</strong> (precision 21.52%).
+            </p>
+          </div>
+        </div>
+
+        <div class="reveal grid gap-6 lg:grid-cols-12">
+          <!-- Metric Bar Chart -->
+          <div class="cs-card p-6 lg:col-span-6">
+            <h3 class="font-heading mb-4 text-base font-bold">Model Metric Comparison</h3>
+            <div class="h-72 w-full">
+              <canvas id="perf-bar-chart"></canvas>
+            </div>
+          </div>
+
+          <!-- Global SHAP Feature Importance Chart -->
+          <div class="cs-card p-6 lg:col-span-6">
+            <h3 class="font-heading mb-4 text-base font-bold">Top 10 Global SHAP Feature Importance</h3>
+            <div class="h-72 w-full">
+              <canvas id="feature-imp-chart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="reveal mt-6 grid gap-6 lg:grid-cols-12">
+          <!-- Confusion Matrix Heatmap -->
+          <div class="cs-card p-6 lg:col-span-5">
+            <h3 class="font-heading text-base font-bold">Confusion Matrix Heatmap (t = 0.41)</h3>
+            <p class="mt-1 mb-4 text-xs" style="color: var(--text-muted);">
+              Held-out test set (N = 848 patients). Color intensity reflects cell count.
+            </p>
+            <div id="cm-heatmap" class="grid grid-cols-2 gap-3 text-center"></div>
+          </div>
+
+          <!-- Comparison Table -->
+          <div class="cs-card overflow-hidden lg:col-span-7">
+            <div class="border-b px-6 py-4" style="border-color: var(--border);">
+              <h3 class="font-heading text-base font-bold">Held-Out Test Comparison (Default t = 0.50)</h3>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-sm">
+                <thead class="text-xs uppercase" style="background: var(--surface-soft); color: var(--text-muted);">
+                  <tr>
+                    <th class="px-5 py-3">Model</th>
+                    <th class="px-3.5 py-3">CV AUC</th>
+                    <th class="px-3.5 py-3">Test AUC</th>
+                    <th class="px-3.5 py-3">PR-AUC</th>
+                    <th class="px-3.5 py-3">Recall</th>
+                    <th class="px-3.5 py-3">Precision</th>
+                    <th class="px-3.5 py-3">F1</th>
+                  </tr>
+                </thead>
+                <tbody id="comparison-tbody" class="divide-y" style="border-color: var(--border);"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ======================== 4. ABOUT SECTION ======================== -->
+      <section id="about" class="mx-auto max-w-7xl px-4 py-12 pb-16 sm:px-6 lg:px-8">
+        <div class="reveal mb-6">
+          <p class="text-xs font-bold uppercase tracking-wider" style="color: var(--accent-strong);">
+            Methodology &amp; Transparency
+          </p>
+          <h2 class="font-heading text-2xl font-bold sm:text-3xl">About CardioSense</h2>
+        </div>
+
+        <!-- Visual 7-Step Pipeline -->
+        <div class="reveal cs-card mb-6 p-6">
+          <h3 class="font-heading mb-4 text-base font-bold">End-to-End Leakage-Free Pipeline</h3>
+          <div class="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-7">
+            <div class="cs-soft-box p-3 text-center text-xs font-semibold">1. Data<br><span class="font-normal opacity-75">4,238 rows</span></div>
+            <div class="cs-soft-box p-3 text-center text-xs font-semibold">2. Preprocess<br><span class="font-normal opacity-75">Impute &amp; scale</span></div>
+            <div class="cs-soft-box p-3 text-center text-xs font-semibold">3. SMOTE<br><span class="font-normal opacity-75">Train folds only</span></div>
+            <div class="cs-soft-box p-3 text-center text-xs font-semibold">4. Train<br><span class="font-normal opacity-75">5-fold CV</span></div>
+            <div class="cs-soft-box p-3 text-center text-xs font-semibold">5. Evaluate<br><span class="font-normal opacity-75">t = 0.41 tuning</span></div>
+            <div class="cs-soft-box p-3 text-center text-xs font-semibold">6. SHAP &amp; LIME<br><span class="font-normal opacity-75">Local &amp; global</span></div>
+            <div class="cs-soft-box p-3 text-center text-xs font-semibold">7. Website<br><span class="font-normal opacity-75">FastAPI + UI</span></div>
+          </div>
+        </div>
+
+        <div class="reveal grid gap-6 md:grid-cols-2">
+          <!-- Dataset Summary & SHAP vs LIME -->
+          <div class="cs-card space-y-4 p-6">
+            <h3 class="font-heading text-base font-bold">Dataset &amp; SHAP vs. LIME</h3>
+            <p class="text-sm leading-relaxed" style="color: var(--text-muted);">
+              Built on the <strong>Framingham Heart Study</strong> (4,238 patients, 15 predictors, 15.2% positive 10-year CHD rate).
+              Missing values (led by glucose at 9.16%) are imputed inside the training pipeline after an 80/20 stratified split.
+            </p>
+            <div class="cs-soft-box p-4 text-xs leading-relaxed space-y-1.5">
+              <p><strong>SHAP (LinearExplainer):</strong> Exact, deterministic Shapley attributions in log-odds space; preserves extreme continuous readings.</p>
+              <p><strong>LIME (LimeTabularExplainer):</strong> Stochastic local linear surrogate using quartile-binned rules for intuitive sanity checks.</p>
+            </div>
+          </div>
+
+          <!-- Limitations & Credits -->
+          <div class="cs-card space-y-4 p-6">
+            <h3 class="font-heading text-base font-bold">Limitations &amp; Project Credits</h3>
+            <ul class="list-disc pl-4 space-y-1.5 text-xs leading-relaxed" style="color: var(--text-muted);">
+              <li>Single historical Framingham cohort; weights may not generalize across all populations.</li>
+              <li>Academic decision-support prototype only — never a clinical diagnosis tool.</li>
+              <li>SMOTE balancing shifts raw probabilities upward relative to the 15.2% base rate.</li>
+            </ul>
+            <div class="cs-soft-box grid grid-cols-2 gap-2 p-4 text-xs">
+              <div><strong>Student:</strong> [Your Name]</div>
+              <div><strong>Roll No:</strong> [Roll Number]</div>
+              <div><strong>Guide:</strong> [Faculty Guide]</div>
+              <div><strong>University:</strong> [University Name]</div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t py-5" style="border-color: var(--border); background-color: var(--surface);">
+      <div class="mx-auto flex max-w-7xl flex-col items-start justify-between gap-2 px-4 text-xs sm:flex-row sm:items-center sm:px-6 lg:px-8" style="color: var(--text-muted);">
+        <span class="font-semibold" style="color: var(--text);">Decision-support prototype, not medical advice.</span>
+        <span>CardioSense · Explainable 10-Year CHD Risk Prediction</span>
+      </div>
+    </footer>
+
+    <script src="app.js"></script>
+  </body>
+</html>
+
